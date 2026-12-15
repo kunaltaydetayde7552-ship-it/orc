@@ -38,7 +38,6 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.zip.GZIPOutputStream;
 import java.sql.Timestamp;
 import java.util.TimeZone;
 
@@ -100,6 +99,7 @@ public class TestConvert implements TestConf {
     }
     rowIterator.close();
   }
+
   @Test
   public void testConvertJsonlAndGzipJsonl() throws IOException, ParseException {
     String input = "{\"a\":1}\n{\"a\":2}\n";
@@ -131,5 +131,4 @@ public class TestConvert implements TestConf {
     assertEquals(2, values.vector[3]);
     rowIterator.close();
   }
-
 }

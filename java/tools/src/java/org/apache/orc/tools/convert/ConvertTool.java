@@ -126,7 +126,7 @@ public class ConvertTool {
       }
       if (lastDot >= 0) {
         String ext = name.substring(lastDot);
-        if (".json".equals(ext) || ".jsn".equals(ext)) {
+        if (".json".equals(ext) || ".jsn".equals(ext) || ".jsonl".equals(ext)) {
           format = Format.JSON;
         } else if (".csv".equals(ext)) {
           format = Format.CSV;

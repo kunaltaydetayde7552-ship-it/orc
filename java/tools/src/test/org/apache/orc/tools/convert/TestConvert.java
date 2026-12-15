@@ -22,7 +22,7 @@ import org.apache.commons.cli.ParseException;
 import org.apache.hadoop.fs.FSDataOutputStream;
 import org.apache.hadoop.fs.FileSystem;
 import org.apache.hadoop.fs.Path;
-import org.apache.hadoop.hive.ql.exec.vector.TimestampColumnVector;
+import org.apache.hadoop.hive.ql.exec.vector.LongColumnVector;`nimport org.apache.hadoop.hive.ql.exec.vector.TimestampColumnVector;
 import org.apache.hadoop.hive.ql.exec.vector.VectorizedRowBatch;
 import org.apache.orc.OrcFile;
 import org.apache.orc.Reader;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
-import java.io.IOException;
+import java.io.IOException;`nimport java.nio.charset.StandardCharsets;`nimport java.util.zip.GZIPOutputStream;
 import java.sql.Timestamp;
 import java.util.TimeZone;
 
@@ -95,6 +95,37 @@ public class TestConvert implements TestConf {
         assertEquals(timestamp.getNanos(), tcv.nanos[row]);
       }
     }
+    rowIterator.close();
+  }
+  @Test
+  public void testConvertJsonlAndGzipJsonl() throws IOException, ParseException {
+    String input = "{\"a\":1}\n{\"a\":2}\n";
+    Path jsonlFile = new Path(workDir + File.separator + "test.jsonl");
+    FSDataOutputStream jsonlStream = fs.create(jsonlFile, true);
+    jsonlStream.write(input.getBytes(StandardCharsets.UTF_8));
+    jsonlStream.close();
+
+    Path gzipJsonlFile = new Path(workDir + File.separator + "test.jsonl.gz");
+    FSDataOutputStream gzipStream = fs.create(gzipJsonlFile, true);
+    GZIPOutputStream gzip = new GZIPOutputStream(gzipStream);
+    gzip.write(input.getBytes(StandardCharsets.UTF_8));
+    gzip.close();
+
+    String schema = "struct<a:int>";
+    ConvertTool.main(conf, new String[]{"--schema", schema, "-o", testFilePath.toString(),
+        jsonlFile.toString(), gzipJsonlFile.toString()});
+
+    Reader reader = OrcFile.createReader(testFilePath, OrcFile.readerOptions(conf));
+    TypeDescription readSchema = TypeDescription.fromString(schema);
+    VectorizedRowBatch batch = readSchema.createRowBatch();
+    RecordReader rowIterator = reader.rows(reader.options().schema(readSchema));
+    assertTrue(rowIterator.nextBatch(batch));
+    assertEquals(4, batch.size);
+    LongColumnVector values = (LongColumnVector) batch.cols[0];
+    assertEquals(1, values.vector[0]);
+    assertEquals(2, values.vector[1]);
+    assertEquals(1, values.vector[2]);
+    assertEquals(2, values.vector[3]);
     rowIterator.close();
   }
 

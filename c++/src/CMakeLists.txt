@@ -206,6 +206,12 @@ endif(BUILD_ENABLE_RVV)
 
 add_library (orc STATIC ${SOURCE_FILES})
 
+# GCC does not always provide 64-bit atomic operations in libgcc for
+# 32-bit targets.  Link libatomic when the toolchain exposes it so the
+# static library's consumers (including the command-line tools) resolve
+# those operations on such architectures.
+find_library(ORC_ATOMIC_LIBRARY atomic)
+
 target_link_libraries (orc
   INTERFACE
     ${ORC_INSTALL_INTERFACE_TARGETS}
@@ -217,6 +223,10 @@ target_link_libraries (orc
     $<BUILD_INTERFACE:orc::zstd>
     $<BUILD_INTERFACE:$<TARGET_NAME_IF_EXISTS:orc::sparsehash>>
   )
+
+if (ORC_ATOMIC_LIBRARY)
+  target_link_libraries(orc PUBLIC ${ORC_ATOMIC_LIBRARY})
+endif ()
 
 target_include_directories (orc
   INTERFACE
